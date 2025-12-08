@@ -13,3 +13,6 @@ View a live demo at [https://nsitu.github.io/3D-mirror/](https://nsitu.github.io
 
 # An Invitation
 I have found the "mirror" logic of this sketch to be provocative and surprising. It has led me to be more curious about my relationship with the world around me. I invite you to adapt the code for your own explorations.
+
+# Note
+It's not clear whether p5 can yet support `.glb` format, but I've included the `shell.glb` in case this is supported in the future. 
