@@ -14,16 +14,16 @@ I invite you to adapt the code for your own explorations.
 ========================*/
 
 let webcam       // the webcam will be loaded into this variable. 
-let facemesh  // we will load the facemesh library into this variable.
+let faceMesh  // we will load the faceMesh library into this variable.
 
 let faces = []        // This is where FaceMesh will store the faces that it finds
 let keypoints = []    // FaceMesh will store hundreds of facial landmarks here. 
 
 // Of the hundreds of keypoints provided by FaceMesh we really only need five:
 // With a baseline of forehead, chin, eyes, nose we can calculate all the angles we need. 
-let forehead 
+let forehead
 let chin
-let leftEye 
+let leftEye
 let rightEye
 let nose
 
@@ -40,24 +40,22 @@ preload = () => {
   objectTexture = loadImage('shell.jpg')
 }
 
-setup = () => { 
+setup = () => {
   // If we are inside an iFrame, that's not ideal.
   // in this case we show a notice to recommend opening a separate tab
-  if (window.frameElement){
+  if (window.frameElement) {
     document.querySelector('#TabNotice').style.display = "block"
   }
   // The code below only runs if we have a dedicated window.
-  else{
+  else {
     // display a loading image on the page during setup
-    document.querySelector('body').style.backgroundImage ="url(load.gif)"
+    document.querySelector('body').style.backgroundImage = "url(load.gif)"
 
     // a WEBGL canvas is needed to make 3D models.
     theCanvas = createCanvas(windowWidth, windowHeight, WEBGL)
     // Get a video feed from the webcam.
-    webcam = createCapture(VIDEO)
-    webcam.hide() 
-    facemesh = ml5.facemesh(webcam, modelReady)
-    facemesh.on("predict", data => { faces = data }) 
+    webcam = createCapture(VIDEO, videoReady)
+    webcam.hide()
     normalMaterial() // a material not affected by light
     noStroke()
   }
@@ -66,16 +64,16 @@ setup = () => {
 
 // The draw loop is really a list of other functions that you can find below
 draw = () => {
-  clear()  
-  if (faces.length){
+  clear()
+  if (faces.length) {
     if (!ready) { initialize() }
     updateKeypoints()
     //drawFaceMesh()
-    headPosition()  
+    headPosition()
     headScale()
     headShake()
     headNod()
-    headTilt()  
+    headTilt()
     calibrate()
     texture(objectTexture)
     model(displayObject)
@@ -93,17 +91,20 @@ initialize = () => {
 // See also: https://p5js.org/reference/#/p5/lerp
 // Lerp causes outlier data to be smoothed out, and the animation as well
 updateKeypoints = () => {
-  if (keypoints.length){
-    for (let i=0; i < faces[0].scaledMesh.length; i++ ){
+  // ml5 1.x uses 'keypoints' array with {x, y, z} objects instead of scaledMesh with [x, y, z] arrays
+  let faceKeypoints = faces[0].keypoints
+
+  if (keypoints.length) {
+    for (let i = 0; i < faceKeypoints.length; i++) {
       // 0, 1, and 2 correspond to X Y Z 
-      keypoints[i][0] = lerp(keypoints[i][0], faces[0].scaledMesh[i][0], 0.5)
-      keypoints[i][1] = lerp(keypoints[i][1], faces[0].scaledMesh[i][1], 0.5)
-      keypoints[i][2] = lerp(keypoints[i][2], faces[0].scaledMesh[i][2], 0.5)
+      keypoints[i][0] = lerp(keypoints[i][0], faceKeypoints[i].x, 0.5)
+      keypoints[i][1] = lerp(keypoints[i][1], faceKeypoints[i].y, 0.5)
+      keypoints[i][2] = lerp(keypoints[i][2], faceKeypoints[i].z || 0, 0.5)
     }
   }
-  else{
-    // the first time 
-     keypoints = faces[0].scaledMesh
+  else {
+    // the first time - convert from {x, y, z} objects to [x, y, z] arrays
+    keypoints = faceKeypoints.map(kp => [kp.x, kp.y, kp.z || 0])
   }
 
   // These points of interest correspond to numbers on the full FaceMesh map:
@@ -113,43 +114,60 @@ updateKeypoints = () => {
   chin = keypoints[152]
   leftEye = keypoints[226]
   rightEye = keypoints[446]
-  
+
 }
 
 // Display all the points in the mesh for reference. 
 // Points are offset and scaled down to allow more space for the 3D model. 
 drawFaceMesh = () => {
   for (i in keypoints) {
-    let [x, y] = keypoints[i]   
-    push()    
-      translate(150,-350) 
-      scale(-0.5, 0.5)
-      fill(86, 117, 78)  // dark green
-      ellipse(x, y, 5, 5)
-    pop() 
+    let [x, y] = keypoints[i]
+    push()
+    translate(150, -350)
+    scale(-0.5, 0.5)
+    fill(86, 117, 78)  // dark green
+    ellipse(x, y, 5, 5)
+    pop()
   }
 }
 
 windowResized = () => {
   resizeCanvas(windowWidth, windowHeight)
 }
- 
-modelReady = () => {
-  console.log("Facemesh Model ready!")
+
+// Called when webcam is ready
+videoReady = () => {
+  console.log("Webcam ready, initializing FaceMesh...")
+  // ml5.js 1.x uses faceMesh (capital M) and a different API
+  faceMesh = ml5.faceMesh(gotFaceMesh)
+}
+
+// Called when faceMesh model is loaded
+gotFaceMesh = () => {
+  console.log("FaceMesh Model ready!")
+  // Start detecting faces - in ml5 1.x we call detect() and pass a callback
+  faceMesh.detect(webcam, gotFaces)
+}
+
+// Called each time faces are detected
+gotFaces = (results) => {
+  faces = results
+  // Continue detecting (loop)
+  faceMesh.detect(webcam, gotFaces)
 }
 
 headPosition = () => {
-  const translateX = map(nose[0], 0, webcam.width, -width/2, width/2)
-  const translateY = map(nose[1], 0, webcam.height, -height/2, height/2)
-  translate(-translateX , translateY)
+  const translateX = map(nose[0], 0, webcam.width, -width / 2, width / 2)
+  const translateY = map(nose[1], 0, webcam.height, -height / 2, height / 2)
+  translate(-translateX, translateY)
 }
 
 headScale = () => {
-  const yDistance = dist(forehead[0],forehead[1],forehead[2],chin[0],chin[1],chin[2])
-  const xDistance = dist(leftEye[0],leftEye[1],leftEye[2],rightEye[0],rightEye[1],rightEye[2])
-  const yScale = map(yDistance,0,600,0,3)
-  const xScale = map(xDistance,0,400,0,3)
-  scale( (yScale + xScale) / 2  * drama)
+  const yDistance = dist(forehead[0], forehead[1], forehead[2], chin[0], chin[1], chin[2])
+  const xDistance = dist(leftEye[0], leftEye[1], leftEye[2], rightEye[0], rightEye[1], rightEye[2])
+  const yScale = map(yDistance, 0, 600, 0, 3)
+  const xScale = map(xDistance, 0, 400, 0, 3)
+  scale((yScale + xScale) / 2 * drama)
 }
 
 // In this sketch, head rotation is tracked along 3 axes. 
@@ -161,34 +179,34 @@ headScale = () => {
 
 // This axis correlates with shaking your head "no"
 headShake = () => {
-  const xMidPoint = [ 
-      (leftEye[0] + rightEye[0]) * 0.5, 
-      0, 
-      (leftEye[2] + rightEye[2]) * 0.5 
+  const xMidPoint = [
+    (leftEye[0] + rightEye[0]) * 0.5,
+    0,
+    (leftEye[2] + rightEye[2]) * 0.5
   ]
   const xAdjacent = leftEye[2] - xMidPoint[2]
   const xOpposite = leftEye[0] - xMidPoint[0]
-  const xHypotenuse =  Math.sqrt( Math.pow(xAdjacent,2) + Math.pow(xOpposite,2) )
-  rotateY( xAdjacent / xHypotenuse * drama) 
+  const xHypotenuse = Math.sqrt(Math.pow(xAdjacent, 2) + Math.pow(xOpposite, 2))
+  rotateY(xAdjacent / xHypotenuse * drama)
 }
 
 // This axis correlates with nodding your head "yes" 
-headNod = () => { 
-  const yMidPoint = [ 0, (forehead[1] + chin[1]) * 0.5, (forehead[2] + chin[2]) * 0.5 ]
+headNod = () => {
+  const yMidPoint = [0, (forehead[1] + chin[1]) * 0.5, (forehead[2] + chin[2]) * 0.5]
   const yAdjacent = forehead[2] - yMidPoint[2]
   const yOpposite = forehead[1] - yMidPoint[1]
-  const yHypotenuse =  Math.sqrt( Math.pow(yAdjacent,2) + Math.pow(yOpposite,2) )
-  rotateX( yAdjacent / yHypotenuse * drama) 
+  const yHypotenuse = Math.sqrt(Math.pow(yAdjacent, 2) + Math.pow(yOpposite, 2))
+  rotateX(yAdjacent / yHypotenuse * drama)
 }
 
 // Head tilt is the least predictable metric here due to a 45 degree limit in the FaceMesh model
 // See also: https://mediapipe.page.link/facemesh-mc
 headTilt = () => {
-  const zMidPoint = [ (forehead[0] + chin[0]) * 0.5, (forehead[1] + chin[1]) * 0.5, 0 ]
+  const zMidPoint = [(forehead[0] + chin[0]) * 0.5, (forehead[1] + chin[1]) * 0.5, 0]
   const zAdjacent = forehead[0] - zMidPoint[0]
   const zOpposite = forehead[1] - zMidPoint[1]
-  const zHypotenuse =  Math.sqrt( Math.pow(zAdjacent,2) + Math.pow(zOpposite,2) )
-  rotateZ( - zAdjacent / zHypotenuse * drama) 
+  const zHypotenuse = Math.sqrt(Math.pow(zAdjacent, 2) + Math.pow(zOpposite, 2))
+  rotateZ(- zAdjacent / zHypotenuse * drama)
 }
 
 // If your model is facing the wrong way You might like to adjust the orientation manually
