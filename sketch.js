@@ -32,40 +32,41 @@ let objectTexture   // a variable to hold an image texture for our 3D model
 let drama = 1.8     // this is a multiplier that adds dramatic effect throughout the sketch
 
 let ready = false   // use this variable to track if facemesh is ready (it takes a while to load)
+let faceMeshLoading = false  // prevent multiple FaceMesh initializations
+let faceMeshReady = false    // track if faceMesh model is loaded
+let webcamReady = false      // track if webcam is ready
 
-// This model was 3D scanned from an actual shell with Agisoft Metashape 
-// See also: https://p5js.org/reference/#/p5/loadModel
-preload = () => {
-  displayObject = loadModel('shell.obj', true)
-  objectTexture = loadImage('shell.jpg')
-}
+// p5.js 2.x uses async setup instead of preload
+async function setup() {
 
-setup = () => {
-  // If we are inside an iFrame, that's not ideal.
-  // in this case we show a notice to recommend opening a separate tab
-  if (window.frameElement) {
-    document.querySelector('#TabNotice').style.display = "block"
-  }
-  // The code below only runs if we have a dedicated window.
-  else {
-    // display a loading image on the page during setup
-    document.querySelector('body').style.backgroundImage = "url(load.gif)"
+  // display a loading image on the page during setup
+  document.querySelector('body').style.backgroundImage = "url(load.gif)"
 
-    // a WEBGL canvas is needed to make 3D models.
-    theCanvas = createCanvas(windowWidth, windowHeight, WEBGL)
-    // Get a video feed from the webcam.
-    webcam = createCapture(VIDEO, videoReady)
-    webcam.hide()
-    normalMaterial() // a material not affected by light
-    noStroke()
-  }
+  // a WEBGL canvas is needed to make 3D models.
+  theCanvas = createCanvas(windowWidth, windowHeight, WEBGL)
 
+  // p5.js 2.x: use await to load assets in async setup
+  // This replaces the old preload() function
+  displayObject = await loadModel('shell.obj', true)
+  console.log("3D model loaded!")
+
+  objectTexture = await loadImage('shell.jpg')
+  console.log("Texture loaded!")
+
+  // Get a video feed from the webcam.
+  webcam = createCapture(VIDEO, onWebcamReady)
+  webcam.hide()
+  // Load the faceMesh model with callback
+  // Note: ml5.faceMesh passes the model to the callback
+  ml5.faceMesh({ maxFaces: 1, flipped: false }, onFaceMeshReady)
+  normalMaterial() // a material not affected by light
+  noStroke()
 }
 
 // The draw loop is really a list of other functions that you can find below
-draw = () => {
+function draw() {
   clear()
-  if (faces.length) {
+  if (faces.length && objectTexture && displayObject) {
     if (!ready) { initialize() }
     updateKeypoints()
     //drawFaceMesh()
@@ -131,29 +132,42 @@ drawFaceMesh = () => {
   }
 }
 
-windowResized = () => {
+function windowResized() {
   resizeCanvas(windowWidth, windowHeight)
 }
 
 // Called when webcam is ready
-videoReady = () => {
-  console.log("Webcam ready, initializing FaceMesh...")
-  // ml5.js 1.x uses faceMesh (capital M) and a different API
-  faceMesh = ml5.faceMesh(gotFaceMesh)
+onWebcamReady = () => {
+  console.log("Webcam ready!")
+  webcamReady = true
+  startDetectionIfReady()
 }
 
 // Called when faceMesh model is loaded
-gotFaceMesh = () => {
-  console.log("FaceMesh Model ready!")
-  // Start detecting faces - in ml5 1.x we call detect() and pass a callback
-  faceMesh.detect(webcam, gotFaces)
+onFaceMeshReady = (model) => {
+  if (faceMeshReady) return  // already initialized
+  console.log("FaceMesh model ready!")
+  faceMesh = model
+  faceMeshReady = true
+  startDetectionIfReady()
+}
+
+// Start detection only when both webcam and model are ready
+startDetectionIfReady = () => {
+  if (faceMeshLoading) return  // already started
+  if (!webcamReady || !faceMeshReady) return  // not ready yet
+
+  faceMeshLoading = true
+  console.log("Starting face detection...")
+  faceMesh.detectStart(webcam, gotFaces)
 }
 
 // Called each time faces are detected
 gotFaces = (results) => {
   faces = results
-  // Continue detecting (loop)
-  faceMesh.detect(webcam, gotFaces)
+  if (results.length > 0 && !ready) {
+    console.log("Face detected! Results:", results.length)
+  }
 }
 
 headPosition = () => {

@@ -1,29 +1,44 @@
 <!DOCTYPE html>
 <html>
-  <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>3D Mirror</title>  
 
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.4.0/p5.min.js"></script>
-    <!-- We are including ML5 because it gives us easy access to FaceMesh -->
-    <script src="https://unpkg.com/ml5@latest/dist/ml5.min.js"></script>
-    <link rel="stylesheet" href="styles.css">
-  </head>
-  <body>   
-      <!-- The sketch is best viewed full-screen (i.e. not embedded in an iframe)
+<head>
+  <meta charset="UTF-8">
+  <meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  >
+  <title>3D Mirror</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/p5@2.1.1/lib/p5.min.js"></script>
+  <!-- We are including ML5 because it gives us easy access to FaceMesh -->
+  <script src="https://cdn.jsdelivr.net/npm/ml5@1.3.1/dist/ml5.min.js"></script>
+  <link
+    rel="stylesheet"
+    href="styles.css"
+  >
+</head>
+
+<body>
+  <!-- The sketch is best viewed full-screen (i.e. not embedded in an iframe)
     Therefore we add a launch button to open a new browser tab.
     The below div hides by default, but appears when an iframe is detected. -->
-  <div id="TabNotice" style="display:none;">
+  <div
+    id="TabNotice"
+    style="display:none;"
+  >
     <h2>3D Mirror</h2>
-    <p>For best experience, please 
+    <p>For best experience, please
       <a onclick="window.open(window.location, '_blank')">open a new tab</a>
     </p>
     <p>
-      <a class="button" onclick="window.open(window.location, '_blank')">Launch</a>
+      <a
+        class="button"
+        onclick="window.open(window.location, '_blank')"
+      >Launch</a>
     </p>
   </div>
-<!-- The following line loads sketch.js, where all the action is!  -->
-    <script src="sketch.js"></script>
-  </body>
+  <!-- The following line loads sketch.js, where all the action is!  -->
+  <script src="sketch.js"></script>
+</body>
+
 </html>
