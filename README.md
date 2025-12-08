@@ -2,7 +2,7 @@
 Track the user's head movements with ML5 / facemesh and mirror them onto a textured 3D mesh with p5js and WebGL
 
 # Demo
-View a live demo at [nsitu.ca/3dmirror](https://nsitu.ca/3dmirror)  
+View a live demo at [https://nsitu.github.io/3D-mirror/](https://nsitu.github.io/3D-mirror/)  
 
 # Overview
 - Made with p5js, WebGL, and ml5
