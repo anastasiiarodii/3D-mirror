@@ -1,6 +1,9 @@
 # 3D Mirror
 Track the user's head movements with [ML5 facemesh](https://docs.ml5js.org/#/reference/facemesh) and mirror them onto a textured 3D mesh with [p5js](https://beta.p5js.org/) and WebGL
 
+# NOTE
+This version uses [p5js](https://beta.p5js.org/) and [ml5js](https://ml5js.org/). For an implementation that uses MediaPipe's [FaceMesh](https://github.com/google-ai-edge/mediapipe/blob/master/docs/solutions/face_mesh.md) directly, see also: [https://github.com/nsitu/mirror](https://github.com/nsitu/mirror).
+
 # Demo
 View a live demo at [https://nsitu.github.io/3D-mirror/](https://nsitu.github.io/3D-mirror/)  
 
