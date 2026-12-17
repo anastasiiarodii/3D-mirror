@@ -47,10 +47,10 @@ async function setup() {
 
   // p5.js 2.x: use await to load assets in async setup
   // This replaces the old preload() function
-  displayObject = await loadModel('shell.obj', true)
+  displayObject = await loadModel('dance_ball(2).obj', true)
   console.log("3D model loaded!")
 
-  objectTexture = await loadImage('shell.jpg')
+  objectTexture = await loadImage('dance_ball.jpg')
   console.log("Texture loaded!")
 
   // Get a video feed from the webcam.
