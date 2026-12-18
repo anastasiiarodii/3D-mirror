@@ -42,7 +42,8 @@ async function setup() {
   document.querySelector('body').style.backgroundImage = "url(load.gif)"
 
   // a WEBGL canvas is needed to make 3D models.
-  theCanvas = createCanvas(windowWidth, windowHeight, WEBGL)
+  const theCanvas = createCanvas(windowWidth, windowHeight, WEBGL)
+  Object.assign(theCanvas.elt.style, { position: "fixed", inset: "0", zIndex: "1" })
 
   // p5.js 2.x: use await to load assets in async setup
   // This replaces the old preload() function
@@ -51,7 +52,17 @@ async function setup() {
 
   // Get a video feed from the webcam.
   webcam = createCapture(VIDEO, onWebcamReady)
-  webcam.hide()
+  // Show the mirrored camera behind the transparent WebGL canvas.
+  Object.assign(webcam.elt.style, {
+    position: "fixed",
+    inset: "0",
+    width: "100vw",
+    height: "100vh",
+    objectFit: "cover",
+    transform: "scaleX(-1)",
+    zIndex: "0",
+    display: "block"
+  })
   // Load the faceMesh model with callback
   // Note: ml5.faceMesh passes the model to the callback
   ml5.faceMesh({ maxFaces: 1, flipped: false }, onFaceMeshReady)
@@ -169,9 +180,18 @@ gotFaces = (results) => {
 }
 
 headPosition = () => {
-  const translateX = map(nose[0], 0, webcam.width, -width / 2, width / 2)
-  const translateY = map(nose[1], 0, webcam.height, -height / 2, height / 2)
-  translate(-translateX, translateY)
+  // Match the camera element’s centered object-fit: cover.
+  const videoWidth = webcam.elt.videoWidth
+  const videoHeight = webcam.elt.videoHeight
+  const cover = max(width / videoWidth, height / videoHeight)
+  const x = (videoWidth / 2 - nose[0]) * cover
+  const y = (nose[1] - videoHeight / 2) * cover
+
+  // Place the ball beside the face, not over it.
+  const faceWidth = abs(rightEye[0] - leftEye[0]) * cover
+  const side = x > width * 0.15 ? -1 : 1
+  const offset = constrain(faceWidth * 1.05, 85, width * 0.32)
+  translate(x + side * offset, y)
 }
 
 headScale = () => {
