@@ -28,7 +28,6 @@ let rightEye
 let nose
 
 let displayObject   // a variable to hold our 3D model
-let objectTexture   // a variable to hold an image texture for our 3D model
 let drama = 1.8     // this is a multiplier that adds dramatic effect throughout the sketch
 
 let ready = false   // use this variable to track if facemesh is ready (it takes a while to load)
@@ -50,23 +49,19 @@ async function setup() {
   displayObject = await loadModel('dance_ball(2).obj', true)
   console.log("3D model loaded!")
 
-  objectTexture = await loadImage('dance_ball.jpg')
-  console.log("Texture loaded!")
-
   // Get a video feed from the webcam.
   webcam = createCapture(VIDEO, onWebcamReady)
   webcam.hide()
   // Load the faceMesh model with callback
   // Note: ml5.faceMesh passes the model to the callback
   ml5.faceMesh({ maxFaces: 1, flipped: false }, onFaceMeshReady)
-  normalMaterial() // a material not affected by light
   noStroke()
 }
 
 // The draw loop is really a list of other functions that you can find below
 function draw() {
   clear()
-  if (faces.length && objectTexture && displayObject) {
+  if (faces.length && displayObject) {
     if (!ready) { initialize() }
     updateKeypoints()
     //drawFaceMesh()
@@ -76,7 +71,10 @@ function draw() {
     headNod()
     headTilt()
     calibrate()
-    texture(objectTexture)
+    ambientLight(145)
+    directionalLight(255, 255, 255, 0.5, 0.5, -1)
+    fill(255, 95, 165)
+    ambientMaterial(255, 95, 165)
     model(displayObject)
   }
 }
